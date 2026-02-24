@@ -1,0 +1,13 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+
+POST {{baseUrl}}/telegram/connect
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "chatId": 123456789,
+    "username": "john_telegram",
+    "firstName": "John",
+    "lastName": "Doe"
+}

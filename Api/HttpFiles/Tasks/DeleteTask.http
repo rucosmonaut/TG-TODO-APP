@@ -1,0 +1,6 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+@taskId = 
+
+DELETE {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{token}}

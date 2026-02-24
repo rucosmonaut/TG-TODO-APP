@@ -1,0 +1,22 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+
+### Все задачи (первые 10)
+GET {{baseUrl}}/tasks?page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Только задачи со статусом New
+GET {{baseUrl}}/tasks?status=New&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Задачи с высоким приоритетом
+GET {{baseUrl}}/tasks?minPriority=4&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Просроченные задачи
+GET {{baseUrl}}/tasks?overdue=true&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Сортировка по дате создания (сначала новые)
+GET {{baseUrl}}/tasks?sortBy=createdAt&sortDescending=true
+Authorization: Bearer {{token}}

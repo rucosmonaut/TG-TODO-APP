@@ -1,0 +1,5 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+
+GET {{baseUrl}}/telegram/status
+Authorization: Bearer {{token}}

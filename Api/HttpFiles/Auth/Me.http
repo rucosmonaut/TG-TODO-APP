@@ -1,0 +1,5 @@
+﻿@baseUrl = {{baseUrl}}
+@token =
+
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}

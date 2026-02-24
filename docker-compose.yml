@@ -1,0 +1,193 @@
+﻿name: todo-app
+
+services:
+  # ============================================
+  # PostgreSQL для API (основная БД)
+  # ============================================
+  postgres-api:
+    image: postgres:17-alpine
+    container_name: todo-postgres-api
+    environment:
+      POSTGRES_DB: todoapi
+      POSTGRES_USER: todoapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todoapp123}
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_api_data:/var/lib/postgresql/data
+      - ./docker/postgres/api/init:/docker-entrypoint-initdb.d
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todoapp -d todoapi"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ============================================
+  # PostgreSQL для Notification Worker
+  # ============================================
+  postgres-worker:
+    image: postgres:17-alpine
+    container_name: todo-postgres-worker
+    environment:
+      POSTGRES_DB: todoworker
+      POSTGRES_USER: todoapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todoapp123}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_worker_data:/var/lib/postgresql/data
+      - ./docker/postgres/worker/init:/docker-entrypoint-initdb.d
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todoapp -d todoworker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # ============================================
+  # RabbitMQ with Management UI
+  # ============================================
+  rabbitmq:
+    image: rabbitmq:4.0-management-alpine
+    container_name: todo-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-todoapp}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-todoapp123}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -rabbit log_levels [{connection,error}]
+    ports:
+      - "5672:5672"   # AMQP protocol
+      - "15672:15672" # Management UI
+      - "15692:15692" # Prometheus metrics
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./docker/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./docker/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # ============================================
+  # Todo API
+  # ============================================
+  todo-api:
+    build:
+      context: .
+      dockerfile: Api/Dockerfile
+      args:
+        - BUILD_CONFIGURATION=Release
+    container_name: todo-api
+    depends_on:
+      postgres-api:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:80
+      
+      ConnectionStrings__DefaultConnection: Host=postgres-api;Port=5432;Database=todoapi;Username=todoapp;Password=${POSTGRES_PASSWORD:-todoapp123}
+      
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: ${RABBITMQ_USER:-todoapp}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:-todoapp123}
+      
+      JwtSettings__Secret: ${JWT_SECRET:-your-very-long-secret-key-here-at-least-32-characters}
+      JwtSettings__Issuer: ${JWT_ISSUER:-TodoApi}
+      JwtSettings__Audience: ${JWT_AUDIENCE:-TodoApiClients}
+      JwtSettings__ExpirationMinutes: ${JWT_EXPIRATION:-60}
+      
+      Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+    ports:
+      - "5000:80"
+    networks:
+      - todo-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ============================================
+  # Todo Notification Worker
+  # ============================================
+  todo-notification-worker:
+    build:
+      context: .
+      dockerfile: NotificationWorker/Dockerfile
+      args:
+        - BUILD_CONFIGURATION=Release
+    container_name: todo-notification-worker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres-worker:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__PostgresConnection: Host=postgres-worker;Port=5432;Database=todoworker;Username=todoapp;Password=${POSTGRES_PASSWORD:-todoapp123}
+      
+      # RabbitMQ
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: ${RABBITMQ_USER:-todoapp}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:-todoapp123}
+      
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:?Telegram bot token is required}
+      
+      # Retry settings
+      Retry__MaxAttempts: ${RETRY_MAX_ATTEMPTS:-3}
+      Retry__InitialDelaySeconds: ${RETRY_INITIAL_DELAY:-5}
+      Retry__MaxDelaySeconds: ${RETRY_MAX_DELAY:-30}
+      
+      # Logging
+      Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
+      Logging__LogLevel__MassTransit: Debug
+      
+    networks:
+      - todo-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ============================================
+# Volumes
+# ============================================
+volumes:
+  postgres_api_data:
+    driver: local
+  postgres_worker_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+
+# ============================================
+# Networks
+# ============================================
+networks:
+  todo-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

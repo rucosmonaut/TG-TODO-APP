@@ -1,0 +1,39 @@
+# This is a generated file. Not intended for manual editing.
+services:
+  todo-api:
+    build:
+      context: "C:\\Users\\User\\RiderProjects\\ToDo"
+      dockerfile: "Api/Dockerfile"
+      target: "base"
+    command: []
+    entrypoint:
+    - "dotnet"
+    - "/app/bin/Debug/net10.0/Api.dll"
+    environment:
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+    image: "api:dev"
+    ports: []
+    volumes:
+    - "C:\\Users\\User\\RiderProjects\\ToDo\\Api:/app:rw"
+    - "C:\\Users\\User\\RiderProjects\\ToDo:/src:rw"
+    - "C:\\Users\\User\\.nuget\\packages:/home/app/.nuget/packages"
+    working_dir: "/app"
+  todo-notification-worker:
+    build:
+      context: "C:\\Users\\User\\RiderProjects\\ToDo"
+      dockerfile: "NotificationWorker/Dockerfile"
+      target: "base"
+    command: []
+    entrypoint:
+    - "dotnet"
+    - "/app/bin/Debug/net10.0/NotificationWorker.dll"
+    environment:
+      DOTNET_ENVIRONMENT: "Development"
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+    image: "notificationworker:dev"
+    ports: []
+    volumes:
+    - "C:\\Users\\User\\RiderProjects\\ToDo\\NotificationWorker:/app:rw"
+    - "C:\\Users\\User\\RiderProjects\\ToDo:/src:rw"
+    - "C:\\Users\\User\\.nuget\\packages:/home/app/.nuget/packages"
+    working_dir: "/app"

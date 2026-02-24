@@ -1,0 +1,21 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+@taskId = 
+
+### В работу
+PATCH {{baseUrl}}/tasks/{{taskId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### Завершить
+PATCH {{baseUrl}}/tasks/{{taskId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "Finished"
+}

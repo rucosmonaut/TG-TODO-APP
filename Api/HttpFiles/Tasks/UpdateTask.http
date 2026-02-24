@@ -1,0 +1,14 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+@taskId = 
+
+PUT {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Обновленное название",
+  "description": "Новое описание",
+  "dueDate": "2025-01-15T23:59:59Z",
+  "priority": 3
+}

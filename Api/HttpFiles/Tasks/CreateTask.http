@@ -1,0 +1,37 @@
+﻿@baseUrl = http://localhost:5000
+@token = 
+
+### Задача 1 (срочная)
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Срочная задача",
+  "description": "Нужно сделать сегодня",
+  "dueDate": "2024-01-20T18:00:00Z",
+  "priority": 5
+}
+
+### Задача 2 (обычная)
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Обычная задача",
+  "description": "Можно сделать позже",
+  "dueDate": "2024-02-01T18:00:00Z",
+  "priority": 3
+}
+
+### Задача 3 (без срока)
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Задача без срока",
+  "description": "Когда будет время",
+  "priority": 2
+}
